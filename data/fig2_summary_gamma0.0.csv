@@ -1,4 +1,4 @@
-theta_ST,alpha,mean_N,mean_R,prop_OneR_NoP,prop_OneR_WithP,prop_ManyR_NoP,prop_ManyR_WithP
+theta_DP,alpha,mean_N,mean_R,prop_OneR_NoP,prop_OneR_WithP,prop_ManyR_NoP,prop_ManyR_WithP
 0.0,0.0,1.0,1.0,1.0,0.0,0.0,0.0
 0.0,0.02,1.0,1.0,1.0,0.0,0.0,0.0
 0.0,0.04,1.0,1.0,1.0,0.0,0.0,0.0

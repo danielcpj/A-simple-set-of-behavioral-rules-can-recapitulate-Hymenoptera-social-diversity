@@ -9,7 +9,7 @@ Base.@kwdef struct Parameters
     beta::Float64 = 0.0
     gamma::Float64 = 0.0
     delta::Float64 = 1.0
-    theta_ST::Float64 = 5.8
+    theta_DP::Float64 = 5.8
     theta_RI::Float64 = 1.0
     Theta_RI::Float64 = 1.0
     eta::Float64 = 30.0
@@ -39,7 +39,7 @@ end
     return (R=sigma_RI_R, P=sigma_RI_P, new=sigma_RI_new)
 end
 
-"""Crowding plus aggression-dependent dispersal stimuli."""
+"""Dispersal stimuli from nestmates and from reproductive inhibition."""
 @inline function dispersal_signals(R, N, p::Parameters)
     sigma = reproduction_signals(R, N, 0, p)
     return (R=p.delta * (N - 1) + p.gamma * sigma.R,
@@ -60,7 +60,7 @@ function validate(p, brood, initial, t_max, dt)
     @assert length(initial) == 4 && all(x -> x isa Integer && x >= 0, initial)
     @assert sum(initial) > 0 && isfinite(t_max) && t_max > 0 && isfinite(dt) && dt > 0
     @assert all(x -> isfinite(x) && x >= 0,
-                (p.alpha, p.beta, p.gamma, p.delta, p.theta_ST, p.theta_RI, p.Theta_RI, p.b))
+                (p.alpha, p.beta, p.gamma, p.delta, p.theta_DP, p.theta_RI, p.Theta_RI, p.b))
     @assert isfinite(p.eta) && p.eta > 0 && isfinite(p.lambda) && p.lambda > 0
     @assert brood.n_stages > 0 && isfinite(brood.development_time) && brood.development_time > 0
     @assert 1 <= first(brood.larval_stages) <= last(brood.larval_stages) <= brood.n_stages
@@ -121,8 +121,8 @@ function simulate(p=Parameters(); initial=(1, 0, 0, 0), brood=Brood(),
         R, N = x[1] + x[3], sum(x)
         L = sum(@view stages[brood.larval_stages])
         sigma_RI = reproduction_signals(R, N, L, p)
-        sigma_ST = dispersal_signals(R, N, p)
-        join = 1 - Gamma(sigma_ST.new, p.theta_ST, p.eta; response)
+        sigma_DP = dispersal_signals(R, N, p)
+        join = 1 - Gamma(sigma_DP.new, p.theta_DP, p.eta; response)
         inhibited_new = Gamma(sigma_RI.new, p.theta_RI, p.eta; response)
         for k in 1:ns-1
             rates[k] = maturation * stages[k]
@@ -133,8 +133,8 @@ function simulate(p=Parameters(); initial=(1, 0, 0, 0), brood=Brood(),
         rates[ns+2] = mature * (1 - join)
         rates[ns+3:ns+6] .= switching_rates(x, L, p; response)
         for (k, pool) in enumerate(dispersers)
-            sigma = pool in (1, 3) ? sigma_ST.R : sigma_ST.P
-            rates[ns+6+k] = p.lambda * Gamma(sigma, p.theta_ST, p.eta; response) * x[pool]
+            sigma = pool in (1, 3) ? sigma_DP.R : sigma_DP.P
+            rates[ns+6+k] = p.lambda * Gamma(sigma, p.theta_DP, p.eta; response) * x[pool]
         end
         rates[ns+11], rates[ns+12] = p.b * x[1], p.b * x[3]
         total = sum(rates)
